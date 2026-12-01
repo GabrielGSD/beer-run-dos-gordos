@@ -34,9 +34,9 @@ export function feedbackRatingAspects(participation) {
   ]
 }
 export const balanceOptions = [
-  ['balanced', 'Sim, o equilíbrio funcionou'],
-  ['more_running', 'Queria mais foco na corrida'],
-  ['more_social', 'Queria mais foco na confraternização'],
+  ['balanced', 'Sim, funcionou'],
+  ['more_running', 'Mais corrida'],
+  ['more_social', 'Mais resenha'],
   ['other', 'Outro / não sei avaliar'],
 ]
 export const returnOptions = [

@@ -42,6 +42,16 @@ rolagem dentro da área de perguntas para manter todo o conteúdo acessível;
 os botões de navegação permanecem fora dessa área. A altura acompanha o viewport
 visual do navegador. Esta mudança de navegação não exige nova migração do banco.
 
+A navegação reserva pelo menos 72 px abaixo dos botões, além da área segura do
+dispositivo. Quando o selo do Netlify aparece, mede `#nl-badge` dentro de
+`#nl-badge-frame` e aumenta a folga para manter 16 px entre o selo e os botões.
+Observadores acompanham carregamento tardio, redimensionamento e remoção do selo;
+se o documento do iframe estiver inacessível, usa o retângulo externo do iframe.
+Em telas pequenas, a disposição das opções é compactada; na horizontal, a
+navegação fica ao lado das perguntas. Os testes de navegador incluem um iframe
+simulado com as medidas do selo e mudanças de tamanho. É necessário publicar o
+novo build para aplicar essa correção no site hospedado.
+
 ## Corrida kids e acompanhantes
 
 A pesquisa começa pela escolha `adult` (corrida/caminhada), `kids` (responsável)

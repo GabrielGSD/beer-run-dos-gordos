@@ -13,7 +13,7 @@ const tempRoot = realpathSync(tmpdir())
 const profile = mkdtempSync(join(tempRoot, 'beer-feedback-test-'))
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 let vite, browser, ws, sequence = 0, mode = 'success'
-const pending = new Map(), writes = [], external = [], exceptions = []
+const pending = new Map(), writes = [], external = [], exceptions = [], layoutProblems = []
 async function until(fn, label = 'condicao') {
   for (let i = 0; i < 300; i++) { if (await fn()) return; await delay(100) }
   throw new Error('Timeout: ' + label)
@@ -99,12 +99,16 @@ try {
     await until(async () => (await current()) !== before, 'voltar: ' + before)
   }
   async function fits(label, allowPanelScroll = false) {
+    try {
     const geometry = await evaluate("(() => { const panel = document.querySelector('.feedback-step-panel, .feedback-screen'); const buttons = [...document.querySelectorAll('.feedback-navigation button, [data-action=start]')]; return { page: document.documentElement.scrollHeight - innerHeight, horizontal: document.documentElement.scrollWidth - innerWidth, panel: panel.scrollHeight - panel.clientHeight, panelWidth: panel.scrollWidth - panel.clientWidth, buttons: buttons.every(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1; }) }; })()")
     assert.ok(geometry.page <= 1, 'Rolagem na página ' + label + ': ' + JSON.stringify(geometry))
     assert.ok(geometry.horizontal <= 1, 'Rolagem horizontal ' + label)
     assert.ok(geometry.panelWidth <= 1, 'Rolagem horizontal no painel ' + label)
     if (!allowPanelScroll) assert.ok(geometry.panel <= 1, 'Conteúdo não cabe ' + label + ': ' + JSON.stringify(geometry))
     assert.ok(geometry.buttons, 'Botões fora da tela: ' + label)
+    const bottomGap = await evaluate("(() => { const buttons = document.querySelector('.feedback-navigation-buttons'); return buttons ? innerHeight - buttons.getBoundingClientRect().bottom : null; })()")
+    if (bottomGap !== null) assert.ok(bottomGap >= 71, 'Espaco inferior insuficiente: ' + label + ': ' + bottomGap)
+    } catch (error) { layoutProblems.push(error.message) }
   }
   async function openSurvey(width = 390, height = 844) {
     await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 })
@@ -253,6 +257,46 @@ try {
       assert.equal(payload.beer_rating, 5)
     }
   }
+  // Selo publico do Netlify: iframe srcdoc, botao 170.98 x 38 e margem inferior 18.
+  await evaluate('localStorage.clear()')
+  await openSurvey()
+  await evaluate(`(() => {
+    const frame = document.createElement('iframe');
+    frame.id = 'nl-badge-frame';
+    frame.title = 'Powered by Netlify';
+    frame.style.cssText = 'position:fixed;bottom:0;right:0;width:197px;height:64px;border:0;z-index:2147483645';
+    frame.srcdoc = '<style>html,body{margin:0;background:transparent}#nl-badge{box-sizing:border-box;position:fixed;bottom:18px;right:18px;width:170.98px;height:38px;border:0;border-radius:999px;background:#142b34;color:white;font:13px sans-serif}</style><button id="nl-badge">Powered by Netlify</button>';
+    document.body.append(frame);
+  })()`)
+  await until(() => evaluate("!!document.querySelector('#nl-badge-frame')?.contentDocument?.querySelector('#nl-badge')"), 'badge carregado')
+  const badgeClearance = () => evaluate(`(() => {
+    const frame = document.querySelector('#nl-badge-frame');
+    const badge = frame.contentDocument?.querySelector('#nl-badge');
+    const top = frame.getBoundingClientRect().top + (badge?.getBoundingClientRect().top || 0);
+    return top - document.querySelector('.feedback-navigation-buttons').getBoundingClientRect().bottom;
+  })()`)
+  await until(async () => (await badgeClearance()) >= 15, 'botao acima do badge')
+  await fits('badge Netlify 170.98x38')
+  await screenshot('netlify-badge-390')
+  await evaluate("document.querySelector('#nl-badge-frame').style.height = '88px'; document.querySelector('#nl-badge-frame').contentDocument.querySelector('#nl-badge').style.height = '62px'")
+  await until(async () => (await badgeClearance()) >= 15, 'badge redimensionado')
+  await fits('badge Netlify maior')
+  await evaluate("document.querySelector('#nl-badge-frame').style.display = 'none'")
+  await until(() => evaluate("getComputedStyle(document.querySelector('.feedback-page')).getPropertyValue('--feedback-navigation-clearance').trim() === '72px'"), 'badge oculto')
+  await evaluate("document.querySelector('#nl-badge-frame').remove()")
+  await evaluate(`(() => {
+    const frame = document.createElement('iframe');
+    frame.id = 'nl-badge-frame';
+    frame.setAttribute('sandbox', '');
+    frame.srcdoc = '<p>Powered by Netlify</p>';
+    frame.style.cssText = 'position:fixed;bottom:0;right:0;width:197px;height:96px;border:0;z-index:2147483645';
+    document.body.append(frame);
+  })()`)
+  await until(() => evaluate("getComputedStyle(document.querySelector('.feedback-page')).getPropertyValue('--feedback-navigation-clearance').trim() === '112px'"), 'iframe isolado')
+  await fits('badge em iframe sem acesso ao documento')
+  await evaluate("document.querySelector('#nl-badge-frame').remove()")
+  await until(() => evaluate("getComputedStyle(document.querySelector('.feedback-page')).getPropertyValue('--feedback-navigation-clearance').trim() === '72px'"), 'badge removido')
+
   // Altura reduzida pelo teclado e texto ampliado mantém a navegação acessível.
   await evaluate('localStorage.clear()')
   await openSurvey()
@@ -267,6 +311,7 @@ try {
   await fits('viewport reduzido pelo teclado', true)
   assert.ok(!external.some(url => /google-analytics|googletagmanager/.test(url)))
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions))
+  assert.deepEqual(layoutProblems, [], 'Problemas de layout')
   console.log('PASS: etapas adulto/kids/acompanhante sem rolagem em 320x568, 390x844, 768x900, 1440x900 e 844x390; validação, voltar, troca de perfil, revisão, envio/repetição e acessibilidade. Supabase simulado.')
 } catch (error) {
   console.error('Falha no teste:', error)

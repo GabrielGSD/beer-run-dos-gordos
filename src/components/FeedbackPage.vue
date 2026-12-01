@@ -1,5 +1,5 @@
 ﻿<template>
-  <main class="feedback-page" :style="viewportHeight ? { height: `${viewportHeight}px` } : undefined">
+  <main ref="pageElement" class="feedback-page" :style="{ height: viewportHeight ? `${viewportHeight}px` : undefined, '--feedback-navigation-clearance': `${navigationClearance}px` }">
     <header class="feedback-header">
       <a href="/" aria-label="Voltar ao site da Beer Run"><img src="/logo.png" alt="Beer Run dos Gordos" /></a>
       <span class="feedback-header-label">SUA OPINIÃO · 2026</span>
@@ -140,6 +140,7 @@ const submission = createFeedbackSubmission({ client: feedbackSupabase, storage 
 const form = reactive(emptyFeedback())
 const sent = ref(submission.sent), sending = ref(false), started = ref(false)
 const stepIndex = ref(0), error = ref(''), viewportHeight = ref(0)
+const pageElement = ref(null), navigationClearance = ref(72)
 const formElement = ref(null), stepPanel = ref(null), stepTitle = ref(null), errorElement = ref(null)
 const configured = Boolean(feedbackSupabase)
 const kidsOnly = computed(() => form.participation_type === 'kids')
@@ -241,15 +242,69 @@ async function advance() {
     errorElement.value?.focus({ preventScroll: true })
   } finally { sending.value = false }
 }
-function resizeViewport() { viewportHeight.value = window.visualViewport?.height || window.innerHeight }
+let badgeMutationObserver, badgeResizeObserver, badgeFrameObserver, observedFrameDocument
+let observedBadge, observedFrame, badgeMeasureFrame = 0
+function measureBadgeClearance() {
+  badgeMeasureFrame = 0
+  const frame = document.getElementById('nl-badge-frame')
+  let frameDocument, badge = document.getElementById('nl-badge')
+  try {
+    frameDocument = frame?.contentDocument
+    if (frameDocument) badge = frameDocument.getElementById('nl-badge')
+  } catch { /* Um iframe de outra origem usa as medidas externas como fallback. */ }
+  if (frameDocument !== observedFrameDocument) {
+    badgeFrameObserver.disconnect()
+    if (frameDocument) badgeFrameObserver.observe(frameDocument, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] })
+    observedFrameDocument = frameDocument
+  }
+  if (badge !== observedBadge || frame !== observedFrame) {
+    badgeResizeObserver.disconnect()
+    if (frame) badgeResizeObserver.observe(frame)
+    if (badge) badgeResizeObserver.observe(badge)
+    observedBadge = badge
+    observedFrame = frame
+  }
+  const target = badge || frame
+  const rect = target?.getBoundingClientRect()
+  const frameRect = frame?.getBoundingClientRect()
+  const pageRect = pageElement.value?.getBoundingClientRect()
+  const isVisible = rect?.width > 0 && rect?.height > 0
+    && target.ownerDocument.defaultView.getComputedStyle(target).visibility !== 'hidden'
+    && (!frame || (frameRect.width > 0 && frameRect.height > 0 && getComputedStyle(frame).visibility !== 'hidden'))
+  const badgeTop = (rect?.top || 0) + (badge && frame ? frameRect.top + frame.clientTop : 0)
+  navigationClearance.value = isVisible && pageRect && badgeTop < pageRect.bottom
+    ? Math.max(72, Math.ceil(pageRect.bottom - badgeTop + 16)) : 72
+}
+function scheduleBadgeMeasurement() {
+  if (!badgeMeasureFrame) badgeMeasureFrame = requestAnimationFrame(measureBadgeClearance)
+}
+function handleBadgeLoad(event) {
+  if (event.target.id === 'nl-badge-frame') scheduleBadgeMeasurement()
+}
+function resizeViewport() {
+  viewportHeight.value = window.visualViewport?.height || window.innerHeight
+  scheduleBadgeMeasurement()
+}
 onMounted(() => {
   document.title = 'Sua opinião | Beer Run dos Gordos'
+  badgeMutationObserver = new MutationObserver(scheduleBadgeMeasurement)
+  badgeMutationObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] })
+  badgeFrameObserver = new MutationObserver(scheduleBadgeMeasurement)
+  badgeResizeObserver = new ResizeObserver(scheduleBadgeMeasurement)
+  document.addEventListener('load', handleBadgeLoad, true)
   resizeViewport()
   window.visualViewport?.addEventListener('resize', resizeViewport)
+  window.visualViewport?.addEventListener('scroll', scheduleBadgeMeasurement)
   window.addEventListener('resize', resizeViewport)
 })
 onUnmounted(() => {
+  cancelAnimationFrame(badgeMeasureFrame)
+  badgeMutationObserver?.disconnect()
+  badgeFrameObserver?.disconnect()
+  badgeResizeObserver?.disconnect()
+  document.removeEventListener('load', handleBadgeLoad, true)
   window.visualViewport?.removeEventListener('resize', resizeViewport)
+  window.visualViewport?.removeEventListener('scroll', scheduleBadgeMeasurement)
   window.removeEventListener('resize', resizeViewport)
 })
 </script>
@@ -315,7 +370,7 @@ onUnmounted(() => {
 .feedback-privacy { display: flex; gap: 10px; font-size: .9375rem; color: var(--text-muted); }
 .feedback-privacy svg { flex-shrink: 0; width: 22px; height: 22px; color: var(--accent-green); }
 .feedback-review-link { border: 0; background: none; color: var(--accent-green); text-decoration: underline; text-underline-offset: 4px; padding: 12px 0 0; font: inherit; font-size: 1rem; cursor: pointer; }
-.feedback-navigation { flex: none; padding: 16px 0 max(18px, env(safe-area-inset-bottom)); }
+.feedback-navigation { flex: none; padding: 16px 0 calc(var(--feedback-navigation-clearance, 72px) + env(safe-area-inset-bottom)); }
 .feedback-navigation-buttons { display: flex; gap: 16px; justify-content: space-between; }
 .feedback-page .btn-vintage { font-size: 1rem; min-height: 48px; padding: 12px 24px; }
 .feedback-previous { background: #f7f0e2; }
@@ -388,7 +443,7 @@ onUnmounted(() => {
   .feedback-step-header { margin-bottom: 12px; }
   .feedback-step-header h1 { margin-bottom: 8px; }
   .feedback-choice { min-height: 44px; margin-top: 6px; padding: 8px 10px; }
-  .feedback-navigation { padding-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .feedback-navigation { padding-top: 8px; }
 }
 @media (max-height: 650px) and (min-width: 601px) {
   .feedback-intro h1 { font-size: 2.5rem; }
@@ -401,7 +456,35 @@ onUnmounted(() => {
   .feedback-step-header h1 { font-size: 1.2rem; }
   .feedback-progress { padding-bottom: 4px; }
 }
+@media (max-height: 650px) and (max-width: 600px) {
+  .feedback-rating-row + .feedback-rating-row { margin-top: 8px; }
+  .feedback-rating-row label { margin-bottom: 4px; font-size: 1rem; line-height: 1.25; }
+  .feedback-card:has(.feedback-rating-row) .feedback-step-header > p { font-size: .875rem; }
+  .feedback-page select { min-height: 44px; padding-block: 10px; }
+  .feedback-page textarea { height: 100px; }
+  .feedback-participation > span > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .feedback-card:is([data-step="balance"], [data-step="return"]) .feedback-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .feedback-card:is([data-step="balance"], [data-step="return"]) .feedback-choice { min-width: 0; margin: 0; padding: 8px; gap: 8px; overflow-wrap: anywhere; }
+  .feedback-card:is([data-step="return"], [data-step="factors"]) .feedback-choice { position: relative; justify-content: center; text-align: center; font-size: .9375rem; }
+  .feedback-card:is([data-step="return"], [data-step="factors"]) .feedback-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .feedback-factors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feedback-factors .feedback-choice { padding: 6px; }
+  .feedback-summary { gap: 8px; margin-bottom: 12px; }
+  .feedback-summary div { padding-bottom: 6px; }
+  .feedback-summary dt, .feedback-summary dd { font-size: .9375rem; }
+  .feedback-privacy { display: block; }
+  .feedback-privacy svg { display: none; }
+  .feedback-review-link { padding-top: 8px; }
+  .feedback-card[data-step="review"] .feedback-step-header > p { display: none; }
+}
 @media (max-height: 450px) and (min-width: 601px) {
+  .feedback-form { display: grid; grid-template-columns: minmax(0, 1fr) 180px; grid-template-rows: auto minmax(0, 1fr); column-gap: 20px; }
+  .feedback-progress { grid-column: 1 / -1; }
+  .feedback-navigation { align-self: end; padding-top: 0; }
+  .feedback-navigation-buttons { flex-direction: column; gap: 12px; }
+  .feedback-score { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .feedback-factors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .feedback-card[data-step="factors"] { padding: 12px; }
   .feedback-success { padding-block: 8px; }
   .feedback-success-content { grid-template-columns: 1.2fr 1fr; align-items: center; gap: 12px 28px; max-width: 820px; }
   .feedback-sent-note { grid-column: 1 / -1; }
