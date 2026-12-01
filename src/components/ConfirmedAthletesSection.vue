@@ -28,9 +28,7 @@
                 aria-label="Buscar atleta por nome ou apelido" class="vintage-search font-condensed" />
               <button v-if="searchQuery" type="button" @click="searchQuery = ''" class="clear-search-btn" aria-label="Limpar busca">&times;</button>
             </div>
-            <button type="button" :disabled="registrationsClosed" @click="$emit('open-registration', 'atletas_topo_rapido')" class="btn-vintage btn-register-quick font-slab">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ registrationLabel('QUERO PARTICIPAR') }}
-            </button>
+            <a href="/opiniao" class="btn-vintage btn-register-quick font-slab">DÊ SUA OPINIÃO</a>
           </div>
         </div>
         <Teleport v-if="autoScrollEnabled" to="body">
@@ -87,15 +85,12 @@
           <div v-else class="empty-state font-condensed">
             <i class="fa-solid fa-magnifying-glass-chart empty-icon" aria-hidden="true"></i>
             <h4 class="font-slab">{{ searchQuery.trim() ? `Nenhum atleta encontrado com "${searchQuery}"` : 'Ainda não há atletas na lista.' }}</h4>
-            <p>Seja o primeiro a se inscrever ou confira se o nome foi digitado corretamente!</p>
-            <button type="button" :disabled="registrationsClosed" @click="$emit('open-registration', 'atletas_busca_vazia')" class="btn-vintage btn-empty-cta font-slab">{{ registrationLabel('GARANTIR MINHA VAGA AGORA') }}</button>
+            <p>Confira se o nome foi digitado corretamente.</p>
           </div>
         </div>
         <div class="athletes-footer-ribbon">
-          <div class="footer-cta-text font-condensed"><strong>FALTA O SEU NOME AQUI?</strong> Garanta seu kit com medalha, copo, chopp gelado e churrasco!</div>
-          <button type="button" :disabled="registrationsClosed" @click="$emit('open-registration', 'atletas_faixa_rodape')" class="btn-vintage btn-footer-cta font-slab">
-            {{ registrationLabel('INSCREVER-SE AGORA') }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-          </button>
+          <div class="footer-cta-text font-condensed"><strong>FEZ PARTE DESSA HISTÓRIA?</strong> Conte o que curtiu e o que pode melhorar na Beer Run.</div>
+          <a href="/opiniao" class="btn-vintage btn-footer-cta font-slab">RESPONDER À PESQUISA</a>
         </div>
       </div>
     </div>
@@ -106,8 +101,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Play, RotateCcw } from 'lucide-vue-next'
 import { usePublicAthletes } from '../composables/usePublicAthletes.js'
-import { useRegistrationAvailability, TOTAL_REGISTRATION_CAPACITY } from '../composables/useRegistrationAvailability.js'
-const { registrationsClosed, registrationLabel } = useRegistrationAvailability()
+import { TOTAL_REGISTRATION_CAPACITY } from '../composables/useRegistrationAvailability.js'
 
 defineEmits(['open-registration'])
 // Ferramenta de gravação local; nunca exibir no build publicado.

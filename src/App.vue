@@ -1,5 +1,6 @@
 <template>
-  <main v-if="isPaymentReturn" class="payment-return-page">
+  <FeedbackPage v-if="isFeedbackPage" />
+  <main v-else-if="isPaymentReturn" class="payment-return-page">
     <PaymentStatusPage @go-home="exitPaymentReturn" />
   </main>
   <StaffRegistrationPage v-else-if="isStaffRegistration" />
@@ -58,9 +59,11 @@ import SponsorshipModal from './components/SponsorshipModal.vue'
 const StaffDashboard = defineAsyncComponent(() => import('./components/StaffDashboard.vue'))
 const StaffRegistrationPage = defineAsyncComponent(() => import('./components/StaffRegistrationPage.vue'))
 const RegistrationPage = defineAsyncComponent(() => import('./components/RegistrationPage.vue'))
+const FeedbackPage = defineAsyncComponent(() => import('./components/FeedbackPage.vue'))
 import { trackPageView, trackRegistrationClick, trackSponsorshipClick } from './services/analytics.js'
 
 const isPaymentReturn = ref(window.location.pathname === '/pagamento-concluido')
+const isFeedbackPage = window.location.pathname.replace(/\/+$/, '') === '/opiniao'
 const isStaffRegistration = ref(window.location.pathname.replace(/\/$/, '') === '/cadastro-staff' || window.location.hash === '#cadastro-staff')
 function exitPaymentReturn() { window.location.assign('/') }
 const isSponsorshipOpen = ref(false)

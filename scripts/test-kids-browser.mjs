@@ -96,7 +96,7 @@ try {
     await until(() => evaluate("!!document.querySelector('.hero-btn')"), 'home');
     assert.equal(await evaluate("!!document.querySelector('a[href=\"#kids\"]')"), false, 'Home com entrada unica');
     if (clear) await evaluate('localStorage.clear();sessionStorage.clear()');
-    await click('.hero-btn');
+    await evaluate("location.hash='#inscricao'");
     await until(() => evaluate("!!document.querySelector('.category-selection')"), 'categorias');
     assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'), false, 'Overflow categorias');
     await evaluate('document.fonts.ready.then(() => true)');

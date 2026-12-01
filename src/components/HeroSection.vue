@@ -9,16 +9,16 @@
       <!-- Content (Right) -->
       <div class="hero-content">
         <div class="hero-star-header font-slab">
-          <span>★</span> A PROVA QUE <span>★</span>
+          <span>★</span> A PRIMEIRA EDIÇÃO <span>★</span>
         </div>
 
         <h1 class="hero-main-title font-slab">
-          NINGUÉM PEDIU!
+          FICOU NA HISTÓRIA!
         </h1>
 
         <p class="hero-subtitle font-condensed">
-          6,37 KM DE PURO SOFRIMENTO VOLUNTÁRIO.<br />
-          COM CHURRASCO NO FINAL, PORQUE SIM.
+          OBRIGADO A QUEM CORREU, CAMINHOU E BRINDOU.<br />
+          AGORA QUEREMOS OUVIR VOCÊ!
         </p>
 
         <!-- Quick Event Details - Vintage Parchment Cards -->
@@ -66,16 +66,11 @@
         <!-- Call to Action -->
         <div class="hero-cta-box">
           <div class="hero-register-action">
-            <button class="btn-vintage hero-btn font-slab" :disabled="registrationsClosed" :aria-describedby="registrationsClosed ? 'hero-sold-out-stamp' : undefined" @click="$emit('open-registration', 'hero_inscricao')">
-              <i class="fa-solid fa-beer-mug-empty" aria-hidden="true"></i> {{ registrationsClosed ? 'INSCREVA-SE AGORA' : registrationLabel() }}
-            </button>
-            <span v-if="registrationsClosed" id="hero-sold-out-stamp" class="hero-sold-out-stamp font-slab" role="status">VAGAS ESGOTADAS</span>
-            <p v-if="availability && !availability.soldOut" class="hero-remaining font-condensed" :class="{ 'is-urgent': availability.remaining <= 10 }" role="status" :aria-label="`${availability.remaining} ${availability.remaining === 1 ? 'vaga restante' : 'vagas restantes'}. ${availability.total} de ${availability.capacity} confirmados, somando Adulto e Kids.`">
-              <strong>{{ availability.remaining === 1 ? 'Última vaga' : availability.remaining <= 10 ? `Últimas ${availability.remaining} vagas` : `Restam ${availability.remaining} vagas` }}</strong>
-              <span>Adulto + Kids</span>
-            </p>
+            <a href="/opiniao" class="btn-vintage hero-btn font-slab">
+              <i class="fa-solid fa-comment" aria-hidden="true"></i> CONTE COMO FOI
+            </a>
           </div>
-          <p v-if="availability?.soldOut" class="cta-subtag font-condensed" role="status">Vagas esgotadas para Adulto e Kids · Limite de {{ availability.capacity }} atletas confirmados</p>
+          <p class="cta-subtag font-condensed">Pesquisa pós-evento · 3 minutos · Sem nome ou cadastro</p>
           <a href="#inscricao?consulta=1" class="cta-subtag consultation-link font-condensed">
             JÁ ME INSCREVI — CONSULTAR INSCRIÇÃO
           </a>
@@ -86,8 +81,6 @@
 </template>
 
 <script setup>
-import { useRegistrationAvailability } from '../composables/useRegistrationAvailability.js'
-const { availability, registrationsClosed, registrationLabel } = useRegistrationAvailability()
 defineEmits(['open-registration'])
 </script>
 

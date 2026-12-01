@@ -4,19 +4,18 @@
     <div id="inscricoes" class="footer-cta-banner dark-ribbon">
       <div class="container footer-cta-grid">
         <div class="cta-quote-box">
-          <div class="quote-stars font-slab">★ TREINE SE PUDER. SE NÃO PUDER, VENHA MESMO ASSIM. ★</div>
-          <div class="quote-sub font-condensed">O IMPORTANTE É PARTICIPAR E APROVEITAR!</div>
+          <div class="quote-stars font-slab">★ A CORRIDA ACABOU. A RESENHA CONTINUA. ★</div>
+          <div class="quote-sub font-condensed">SUA OPINIÃO AJUDA A DECIDIR OS PRÓXIMOS PASSOS.</div>
         </div>
 
         <div class="cta-action-box">
-          <button
+          <a
             class="btn-vintage footer-btn"
-            @click="$emit('open-registration', 'rodape_banner')"
-            :disabled="registrationsClosed"
+            href="/opiniao"
           >
             <i class="fa-solid fa-beer-mug-empty"></i>
-            {{ registrationLabel() }}
-          </button>
+            DÊ SUA OPINIÃO
+          </a>
         </div>
       </div>
     </div>
@@ -98,8 +97,6 @@
 </template>
 
 <script setup>
-import { useRegistrationAvailability } from '../composables/useRegistrationAvailability.js'
-const { registrationsClosed, registrationLabel } = useRegistrationAvailability()
 defineEmits(['open-registration', 'open-sponsorship', 'open-staff', 'open-official-registration'])
 </script>
 

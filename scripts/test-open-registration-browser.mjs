@@ -96,11 +96,11 @@ try {
     await navigate(''); await evaluate('document.fonts.ready.then(() => true)'); await delay(250);
     assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth'), false, 'Home overflow ' + width);
     if (width === 390) {
-      assert.ok(await evaluate("document.querySelector('.hero-btn').getBoundingClientRect().bottom < innerHeight"), 'CTA deve aparecer na primeira dobra');
+      assert.equal(await evaluate("document.querySelector('.hero-btn').getAttribute('href')"), '/opiniao', 'Home pos-evento aponta para pesquisa');
       await screenshot('home-mobile');
     }
     if (width === 1440) await screenshot('home-desktop');
-    await click('.hero-btn');
+    await evaluate("location.hash='#inscricao'");
     await until(() => evaluate("!!document.querySelector('.category-selection')"));
     await click('[data-category=adulto]');
     await until(() => evaluate("!!document.querySelector('#kit-title')"));
@@ -259,10 +259,8 @@ try {
   confirmedAdults = 98; confirmedKids = 1; checkoutMode = 'ready';
   await navigate('');
   await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '99'"));
-  assert.equal(await evaluate("document.querySelector('.hero-remaining strong').textContent.trim()"), 'Última vaga');
-  assert.ok((await evaluate("document.querySelector('.hero-remaining').getAttribute('aria-label')")).includes('99 de 100 confirmados'));
-  assert.equal(await evaluate("document.querySelector('.hero-btn').disabled"), false);
-  await click('.hero-btn');
+  assert.equal(await evaluate("document.querySelector('.hero-btn').getAttribute('href')"), '/opiniao');
+  await evaluate("location.hash='#inscricao'");
   await until(() => evaluate("document.querySelector('[data-category=adulto]')?.disabled === false"));
   assert.equal(await evaluate("document.querySelector('[data-category=kids]').disabled"), false);
 
@@ -279,8 +277,8 @@ try {
   for (const width of [390, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
     await navigate('');
-    await until(() => evaluate("document.querySelector('.hero-btn')?.disabled === true"));
-    assert.ok((await bodyText()).includes('VAGAS ESGOTADAS'));
+    await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '100'"));
+    assert.equal(await evaluate("document.querySelector('.hero-btn').getAttribute('href')"), '/opiniao');
     assert.equal(await evaluate("document.querySelector('.counter-number').innerText"), '100');
     assert.equal(await evaluate("document.querySelector('.hero-remaining')"), null, 'Esgotado nao anuncia vagas restantes');
     assert.equal(await evaluate("document.querySelector('.counter-label').innerText"), 'VAGAS PREENCHIDAS');
@@ -308,25 +306,24 @@ try {
 
   // Reabertura em 94 e fechamento acima de 100 sem recarregar a pagina.
   await navigate('');
-  await until(() => evaluate("document.querySelector('.hero-btn')?.disabled === true"));
+  await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '100'"));
   confirmedAdults = 90; confirmedKids = 4;
   await evaluate("window.dispatchEvent(new Event('focus'))");
-  await until(() => evaluate("document.querySelector('.hero-btn')?.disabled === false"));
+  await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '94'"));
   assert.equal(await evaluate("document.querySelector('.counter-number').innerText"), '94');
-  assert.equal(await evaluate("document.querySelector('.hero-remaining strong').textContent.trim()"), 'Últimas 6 vagas');
+  assert.equal(await evaluate("document.querySelector('.hero-remaining')"), null, 'Home pos-evento nao anuncia vagas');
   for (const width of [390, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
     await evaluate("document.querySelector('.hero-cta-box').scrollIntoView({block:'center',behavior:'instant'})");
-    assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth'), false, 'Contador de vagas sem overflow');
-    await screenshot('hero-ultimas-vagas-' + width);
+    assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth'), false, 'Pesquisa na home sem overflow');
+    await screenshot('hero-pos-evento-' + width);
   }
   confirmedAdults = 70; confirmedKids = 4;
   await evaluate("window.dispatchEvent(new Event('focus'))");
-  await until(() => evaluate("document.querySelector('.hero-remaining strong')?.textContent.trim() === 'Restam 26 vagas'"));
-  assert.equal(await evaluate("document.querySelector('.hero-remaining').classList.contains('is-urgent')"), false);
+  await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '74'"));
   confirmedAdults = 97; confirmedKids = 4;
   await evaluate("window.dispatchEvent(new Event('focus'))");
-  await until(() => evaluate("document.querySelector('.hero-btn')?.disabled === true"));
+  await until(() => evaluate("document.querySelector('.counter-number')?.innerText === '101'"));
   assert.equal(await evaluate("document.querySelector('.counter-number').innerText"), '101');
 
   availabilityFails = true;

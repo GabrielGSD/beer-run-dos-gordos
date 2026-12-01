@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test:feedback": "node scripts/test-feedback.mjs",
+    "test:feedback:browser": "node scripts/test-feedback-browser.mjs",
     "test:raffle": "node scripts/test-raffle.mjs",
     "test:registration": "node scripts/test-registration-browser.mjs",
     "test:analytics": "node scripts/test-analytics.mjs",
