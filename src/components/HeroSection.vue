@@ -71,6 +71,14 @@
             </a>
           </div>
           <p class="cta-subtag font-condensed">Pesquisa pós-evento · 3 minutos · Sem nome ou cadastro</p>
+          <a
+            href="https://leonardosouzafotografia.fotop.com/eventos/beer-run-dos-gordos/e/360960"
+            class="btn-vintage hero-photo-btn font-slab"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="fa-solid fa-camera" aria-hidden="true"></i> VER E COMPRAR FOTOS
+          </a>
           <a href="#inscricao?consulta=1" class="cta-subtag consultation-link font-condensed">
             JÁ ME INSCREVI — CONSULTAR INSCRIÇÃO
           </a>
@@ -363,6 +371,15 @@ defineEmits(['open-registration'])
   width: 100%;
   font-size: 1.4rem;
   padding: 20px 36px 16px;
+}
+
+.hero-photo-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 12px;
+  background-color: var(--bg-parchment-light);
+  font-size: 1.05rem;
+  text-align: center;
 }
 
 .hero-sold-out-stamp {
